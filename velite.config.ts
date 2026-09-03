@@ -6,15 +6,24 @@ import remarkToc from 'remark-toc';
 import remarkEmoji from 'remark-emoji';
 
 const getCommits = async (repo: string) => {
+  const token = process.env.GITHUB_ACCESS_TOKEN;
+
   let resp = await fetch(`https://api.github.com/repos/${repo}/commits?page=1&per_page=1000`, { // 1000 is a good enough limit for now
     method: 'GET',
     headers: {
-      "Authorization": `Token ${process.env.GITHUB_ACCESS_TOKEN}`,
+      ...(token ? { "Authorization": `Token ${token}` } : {}),
       "accept": "application/vnd.github+json"
     }
   });
 
-  return await resp.json();
+  const data = await resp.json();
+
+  if (!resp.ok || !Array.isArray(data)) {
+    const message = (data && typeof data === 'object' && 'message' in data) ? data.message : resp.statusText;
+    throw new Error(`Failed to fetch commits for ${repo}: ${message}`);
+  }
+
+  return data;
 }
 
 const projects = defineCollection({

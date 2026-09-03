@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:mobile="http://www.google.com/schemas/sitemap-mobile/1.0" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-<url><loc>https://syed.world</loc><lastmod>2026-03-28T00:50:52.427Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-<url><loc>https://syed.world/categories/programming</loc><lastmod>2026-03-28T00:50:52.427Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-<url><loc>https://syed.world/posts</loc><lastmod>2026-03-28T00:50:52.427Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-<url><loc>https://syed.world/posts/programming/how-to-embed-latest-commit-hash-in-nextjs</loc><lastmod>2026-03-28T00:50:52.427Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-<url><loc>https://syed.world/projects</loc><lastmod>2026-03-28T00:50:52.427Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+<url><loc>https://syed.world</loc><lastmod>2026-09-03T00:03:14.649Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+<url><loc>https://syed.world/categories/programming</loc><lastmod>2026-09-03T00:03:14.649Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+<url><loc>https://syed.world/posts</loc><lastmod>2026-09-03T00:03:14.649Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+<url><loc>https://syed.world/posts/programming/how-to-embed-latest-commit-hash-in-nextjs</loc><lastmod>2026-09-03T00:03:14.649Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+<url><loc>https://syed.world/projects</loc><lastmod>2026-09-03T00:03:14.649Z</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
 </urlset>

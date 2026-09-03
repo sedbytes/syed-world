@@ -21,31 +21,44 @@ const techIconMap: { [key: string]: IconType } = {
 
 dayjs.extend(relativeTime);
 
+const authHeaders = () => {
+  const token = process.env.GITHUB_ACCESS_TOKEN;
+  return {
+    ...(token ? { "Authorization": `Token ${token}` } : {}),
+    "accept": "application/vnd.github+json"
+  };
+}
+
 const getLatestCommit = async (repo: string) => {
   let resp = await fetch(`https://api.github.com/repos/${repo}/commits?page=1&per_page=1`, {
     method: 'GET',
-    headers: {
-      "Authorization": `Token ${process.env.GITHUB_ACCESS_TOKEN}`,
-      "accept": "application/vnd.github+json"
-    },
+    headers: authHeaders(),
     next: { revalidate: 86400 }
   });
 
   const commits = await resp.json();
+
+  if (!resp.ok || !Array.isArray(commits)) {
+    throw new Error(`Failed to fetch latest commit for ${repo}: ${(commits && commits.message) || resp.statusText}`);
+  }
+
   return commits[0];
 }
 
 const getRepo = async (repo: string) => {
   let resp = await fetch(`https://api.github.com/repos/${repo}`, {
     method: 'GET',
-    headers: {
-      "Authorization": `Token ${process.env.GITHUB_ACCESS_TOKEN}`,
-      "accept": "application/vnd.github+json"
-    },
+    headers: authHeaders(),
     next: { revalidate: 86400 }
   });
 
-  return await resp.json();
+  const data = await resp.json();
+
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch repo ${repo}: ${data.message || resp.statusText}`);
+  }
+
+  return data;
 }
 
 export default async function ProjectCard({ project }: { project: Project }) {
