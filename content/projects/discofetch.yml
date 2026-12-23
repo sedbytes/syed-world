@@ -1,0 +1,5 @@
+name: DiscoFetch
+tagline: In-game song fetcher for Dead as Disco — type a song name or YouTube link and it's downloaded, beat-mapped and imported live
+repo: sedbytes/discofetch
+category: Latest
+tech: [lua]

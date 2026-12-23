@@ -4,7 +4,7 @@ import { MdStar } from "react-icons/md";
 import { LuExternalLink } from "react-icons/lu";
 import { FaPython, FaRust } from "react-icons/fa";
 import { MdAndroid } from "react-icons/md";
-import { SiTypescript, SiWebassembly, SiFlutter, SiJavascript } from "react-icons/si";
+import { SiTypescript, SiWebassembly, SiFlutter, SiJavascript, SiLua } from "react-icons/si";
 import { IconType } from "react-icons";
 
 import { Project } from "#content";
@@ -16,7 +16,8 @@ const techIconMap: { [key: string]: IconType } = {
   "wasm": SiWebassembly,
   "typescript": SiTypescript,
   "javascript": SiJavascript,
-  "flutter": SiFlutter
+  "flutter": SiFlutter,
+  "lua": SiLua
 }
 
 dayjs.extend(relativeTime);
