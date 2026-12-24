@@ -5,25 +5,42 @@ import rehypeSlug from 'rehype-slug';
 import remarkToc from 'remark-toc';
 import remarkEmoji from 'remark-emoji';
 
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Fetches commits, retrying transient failures (rate limits, 5xx, network errors) and
+// retrying without the token if GitHub rejects it. Returns null if commits can't be
+// fetched so a GitHub API hiccup doesn't fail the whole build.
 const getCommits = async (repo: string) => {
-  const token = process.env.GITHUB_ACCESS_TOKEN;
+  let token = process.env.GITHUB_ACCESS_TOKEN;
+  let lastError = 'unknown error';
 
-  let resp = await fetch(`https://api.github.com/repos/${repo}/commits?page=1&per_page=1000`, { // 1000 is a good enough limit for now
-    method: 'GET',
-    headers: {
-      ...(token ? { "Authorization": `Token ${token}` } : {}),
-      "accept": "application/vnd.github+json"
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt > 0) await sleep(1000 * 2 ** (attempt - 1));
+
+    try {
+      const resp = await fetch(`https://api.github.com/repos/${repo}/commits?page=1&per_page=1000`, { // 1000 is a good enough limit for now
+        method: 'GET',
+        headers: {
+          ...(token ? { "Authorization": `Token ${token}` } : {}),
+          "accept": "application/vnd.github+json"
+        }
+      });
+
+      const data = await resp.json();
+
+      if (resp.ok && Array.isArray(data) && data.length > 0) return data;
+
+      lastError = (data && typeof data === 'object' && 'message' in data) ? data.message : resp.statusText;
+
+      // A bad/expired token fails even for public repos; fall back to unauthenticated access.
+      if (resp.status === 401 && token) token = undefined;
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
     }
-  });
-
-  const data = await resp.json();
-
-  if (!resp.ok || !Array.isArray(data)) {
-    const message = (data && typeof data === 'object' && 'message' in data) ? data.message : resp.statusText;
-    throw new Error(`Failed to fetch commits for ${repo}: ${message}`);
   }
 
-  return data;
+  console.warn(`Failed to fetch commits for ${repo}: ${lastError}. Falling back to default dates.`);
+  return null;
 }
 
 const projects = defineCollection({
@@ -40,8 +57,10 @@ const projects = defineCollection({
     .transform(async data => {
       const commits = await getCommits(data.repo);
 
-      const latestCommitDate = commits[0].commit.committer.date;
-      const initialCommit = commits.pop().commit.committer.date;
+      // Fallback (epoch) sorts the project last on /projects rather than failing the build.
+      const fallbackDate = new Date(0).toISOString();
+      const latestCommitDate = commits ? commits[0].commit.committer.date : fallbackDate;
+      const initialCommit = commits ? commits[commits.length - 1].commit.committer.date : fallbackDate;
 
       return {
         ...data,
