@@ -22,54 +22,12 @@ const techIconMap: { [key: string]: IconType } = {
 
 dayjs.extend(relativeTime);
 
-const authHeaders = () => {
-  const token = process.env.GITHUB_ACCESS_TOKEN;
-  return {
-    ...(token ? { "Authorization": `Token ${token}` } : {}),
-    "accept": "application/vnd.github+json"
-  };
-}
-
-const getLatestCommit = async (repo: string) => {
-  let resp = await fetch(`https://api.github.com/repos/${repo}/commits?page=1&per_page=1`, {
-    method: 'GET',
-    headers: authHeaders(),
-    next: { revalidate: 86400 }
-  });
-
-  const commits = await resp.json();
-
-  if (!resp.ok || !Array.isArray(commits)) {
-    throw new Error(`Failed to fetch latest commit for ${repo}: ${(commits && commits.message) || resp.statusText}`);
-  }
-
-  return commits[0];
-}
-
-const getRepo = async (repo: string) => {
-  let resp = await fetch(`https://api.github.com/repos/${repo}`, {
-    method: 'GET',
-    headers: authHeaders(),
-    next: { revalidate: 86400 }
-  });
-
-  const data = await resp.json();
-
-  if (!resp.ok) {
-    throw new Error(`Failed to fetch repo ${repo}: ${data.message || resp.statusText}`);
-  }
-
-  return data;
-}
-
-export default async function ProjectCard({ project }: { project: Project }) {
-  const repo = await getRepo(project.repo);
-  const latestCommit = await getLatestCommit(project.repo);
-
+export default function ProjectCard({ project }: { project: Project }) {
   const icons = project.tech.map((t: string) => ({ Icon: techIconMap[t], label: t }));
-  const commitHash = latestCommit.sha.slice(0, 7);
-  const commitMessage = latestCommit.commit.message.split("\n")[0];
-  const commitDate = dayjs(latestCommit.commit.committer.date).fromNow();
+  const latestCommit = project.latestCommit;
+  const commitHash = latestCommit?.hash;
+  const commitMessage = latestCommit?.message;
+  const commitDate = latestCommit ? dayjs(project.latestCommitDate).fromNow() : "";
 
   return (
     <a href={project.url} target="_blank" rel="noopener noreferrer">
@@ -95,7 +53,7 @@ export default async function ProjectCard({ project }: { project: Project }) {
             <div className="flex flex-row items-center gap-3 text-sm text-muted">
               <div className="flex flex-row items-center gap-1">
                 <MdStar className="text-yellow text-lg" />
-                <span>{repo.stargazers_count}</span>
+                <span>{project.stars ?? "-"}</span>
               </div>
               <span className="hidden md:block">·</span>
               <span className="hidden md:block">{commitDate}</span>
