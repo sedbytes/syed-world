@@ -4,16 +4,22 @@ import ThemeSwitcher from "@/components/common/ThemeSwitcher";
 import NavLinks from "@/components/common/NavLinks";
 
 async function getLatestCommitHash() {
-  const response = await fetch("https://api.github.com/repos/sedbytes/syed-world/commits/main", {
-      method: "GET",
-      headers: {
-        "Authorization": `token ${process.env.GITHUB_ACCESS_TOKEN}`,
-        "Accept": "application/vnd.github.VERSION.sha"
-      },
-      next: { revalidate: 86400 }
-    });
+  const token = process.env.GITHUB_ACCESS_TOKEN;
+  try {
+    const response = await fetch("https://api.github.com/repos/sedbytes/syed-world/commits/main", {
+        method: "GET",
+        headers: {
+          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+          "Accept": "application/vnd.github.VERSION.sha"
+        },
+        next: { revalidate: 86400 }
+      });
 
-  return (await response.text()).slice(0, 7)
+    if (!response.ok) return "";
+    return (await response.text()).slice(0, 7);
+  } catch {
+    return "";
+  }
 }
 
 export default async function Header() {

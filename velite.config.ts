@@ -7,40 +7,66 @@ import remarkEmoji from 'remark-emoji';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-// Fetches commits, retrying transient failures (rate limits, 5xx, network errors) and
-// retrying without the token if GitHub rejects it. Returns null if commits can't be
-// fetched so a GitHub API hiccup doesn't fail the whole build.
-const getCommits = async (repo: string) => {
+// All GitHub API access for the build lives here so the number of requests stays small:
+// one commits request per repo plus one repo-listing request per owner (for star counts),
+// i.e. ~1.3 requests per project instead of ~3. Unauthenticated GitHub allows 60/hour per IP.
+let requestCount = 0;
+
+// Fetches JSON from the GitHub API. Retries network errors and 5xx, retries without the token
+// if GitHub rejects it, and does NOT retry rate limits (403/429), since that only burns quota.
+// Returns null on failure so a GitHub hiccup doesn't fail the whole build.
+const githubFetch = async (path: string): Promise<any | null> => {
   let token = process.env.GITHUB_ACCESS_TOKEN;
   let lastError = 'unknown error';
 
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await sleep(1000 * 2 ** (attempt - 1));
 
     try {
-      const resp = await fetch(`https://api.github.com/repos/${repo}/commits?page=1&per_page=1000`, { // 1000 is a good enough limit for now
-        method: 'GET',
+      requestCount++;
+      const resp = await fetch(`https://api.github.com/${path}`, {
         headers: {
-          ...(token ? { "Authorization": `Token ${token}` } : {}),
+          ...(token ? { "Authorization": `Bearer ${token}` } : {}),
           "accept": "application/vnd.github+json"
         }
       });
-
       const data = await resp.json();
 
-      if (resp.ok && Array.isArray(data) && data.length > 0) return data;
+      if (resp.ok) return data;
 
-      lastError = (data && typeof data === 'object' && 'message' in data) ? data.message : resp.statusText;
-
-      // A bad/expired token fails even for public repos; fall back to unauthenticated access.
-      if (resp.status === 401 && token) token = undefined;
+      lastError = `${resp.status} ${(data && data.message) || resp.statusText}`;
+      if (resp.status === 401 && token) { token = undefined; continue; }
+      if (resp.status < 500) break;
     } catch (e) {
       lastError = e instanceof Error ? e.message : String(e);
     }
   }
 
-  console.warn(`Failed to fetch commits for ${repo}: ${lastError}. Falling back to default dates.`);
+  console.warn(`GitHub request failed for ${path}: ${lastError}`);
   return null;
+}
+
+// Star counts for every repo of an owner, from a single request (cached per owner).
+const ownerStars = new Map<string, Promise<Map<string, number> | null>>();
+const getStars = async (repo: string) => {
+  const [owner, name] = repo.split('/');
+  if (!ownerStars.has(owner)) {
+    ownerStars.set(owner, (async () => {
+      const list = await githubFetch(`users/${owner}/repos?per_page=100`);
+      return Array.isArray(list) ? new Map<string, number>(list.map((r: any) => [r.full_name.toLowerCase(), r.stargazers_count])) : null;
+    })());
+  }
+  const stars = (await ownerStars.get(owner))?.get(repo.toLowerCase());
+  if (stars !== undefined) return stars;
+  // Not in the first 100 repos (or listing failed): ask for the repo directly.
+  const data = await githubFetch(`repos/${repo}`);
+  return typeof data?.stargazers_count === 'number' ? data.stargazers_count : null;
+}
+
+// One request returns the latest commit (first) and, up to the limit, the initial commit (last).
+const getCommits = async (repo: string) => {
+  const data = await githubFetch(`repos/${repo}/commits?page=1&per_page=1000`); // 1000 is a good enough limit for now
+  return Array.isArray(data) && data.length > 0 ? data : null;
 }
 
 const projects = defineCollection({
@@ -55,18 +81,22 @@ const projects = defineCollection({
       tech: s.array(s.string())
     })
     .transform(async data => {
-      const commits = await getCommits(data.repo);
+      const [commits, stars] = await Promise.all([getCommits(data.repo), getStars(data.repo)]);
 
       // Fallback (epoch) sorts the project last on /projects rather than failing the build.
       const fallbackDate = new Date(0).toISOString();
-      const latestCommitDate = commits ? commits[0].commit.committer.date : fallbackDate;
-      const initialCommit = commits ? commits[commits.length - 1].commit.committer.date : fallbackDate;
+      const latest = commits?.[0];
 
       return {
         ...data,
         url: `https://github.com/${data.repo}`,
-        initialCommit,
-        latestCommitDate,
+        initialCommit: commits ? commits[commits.length - 1].commit.committer.date : fallbackDate,
+        latestCommitDate: latest ? latest.commit.committer.date : fallbackDate,
+        latestCommit: latest ? {
+          hash: String(latest.sha).slice(0, 7),
+          message: String(latest.commit.message).split("\n")[0],
+        } : null,
+        stars,
       }
     })
 });
@@ -91,6 +121,7 @@ const posts = defineCollection({
 });
 
 export default defineConfig({
+  complete: () => { console.log(`GitHub API requests made by velite: ${requestCount}`); },
   collections: {
     posts,
     projects

@@ -22,53 +22,12 @@ const techIconMap: { [key: string]: IconType } = {
 
 dayjs.extend(relativeTime);
 
-// Fetches from the GitHub API. Unauthenticated requests are limited to 60/hour per IP, which a
-// build with this many projects can exceed, so a GitHub failure must not fail the build.
-// Returns null on failure; retries without the token if it is rejected.
-const githubFetch = async (path: string) => {
-  let token = process.env.GITHUB_ACCESS_TOKEN;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const resp = await fetch(`https://api.github.com/repos/${path}`, {
-        method: 'GET',
-        headers: {
-          ...(token ? { "Authorization": `Token ${token}` } : {}),
-          "accept": "application/vnd.github+json"
-        },
-        next: { revalidate: 86400 }
-      });
-
-      const data = await resp.json();
-
-      if (resp.ok) return data;
-
-      console.warn(`Failed to fetch ${path}: ${data?.message || resp.statusText}`);
-      if (resp.status === 401 && token) { token = undefined; continue; }
-    } catch (e) {
-      console.warn(`Failed to fetch ${path}: ${e instanceof Error ? e.message : e}`);
-    }
-    break;
-  }
-
-  return null;
-}
-
-const getLatestCommit = async (repo: string) => {
-  const commits = await githubFetch(`${repo}/commits?page=1&per_page=1`);
-  return Array.isArray(commits) && commits.length > 0 ? commits[0] : null;
-}
-
-const getRepo = (repo: string) => githubFetch(repo);
-
-export default async function ProjectCard({ project }: { project: Project }) {
-  const repo = await getRepo(project.repo);
-  const latestCommit = await getLatestCommit(project.repo);
-
+export default function ProjectCard({ project }: { project: Project }) {
   const icons = project.tech.map((t: string) => ({ Icon: techIconMap[t], label: t }));
-  const commitHash = latestCommit?.sha.slice(0, 7);
-  const commitMessage = latestCommit?.commit.message.split("\n")[0];
-  const commitDate = latestCommit ? dayjs(latestCommit.commit.committer.date).fromNow() : "";
+  const latestCommit = project.latestCommit;
+  const commitHash = latestCommit?.hash;
+  const commitMessage = latestCommit?.message;
+  const commitDate = latestCommit ? dayjs(project.latestCommitDate).fromNow() : "";
 
   return (
     <a href={project.url} target="_blank" rel="noopener noreferrer">
@@ -94,7 +53,7 @@ export default async function ProjectCard({ project }: { project: Project }) {
             <div className="flex flex-row items-center gap-3 text-sm text-muted">
               <div className="flex flex-row items-center gap-1">
                 <MdStar className="text-yellow text-lg" />
-                <span>{repo?.stargazers_count ?? "-"}</span>
+                <span>{project.stars ?? "-"}</span>
               </div>
               <span className="hidden md:block">·</span>
               <span className="hidden md:block">{commitDate}</span>
