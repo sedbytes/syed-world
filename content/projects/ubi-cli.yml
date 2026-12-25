@@ -1,5 +1,5 @@
 name: ubi-cli
 tagline: Experimental CLI for interacting with Ubisoft
 repo: sedbytes/ubi-cli
-category: Experiments
+category: Tools & Libraries
 tech: [rust]

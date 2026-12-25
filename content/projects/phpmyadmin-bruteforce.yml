@@ -1,5 +1,5 @@
 name: PHPMyAdmin Bruteforce
 tagline: Automated bruteforce of PHPMyAdmin
 repo: sedbytes/phpmyadmin-bruteforce
-category: Experiments
+category: Tools & Libraries
 tech: [rust]

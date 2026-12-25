@@ -50,21 +50,27 @@ export default function ProjectCard({ project }: { project: Project }) {
               ))}
             </div>
 
-            <div className="flex flex-row items-center gap-3 text-sm text-muted">
-              <div className="flex flex-row items-center gap-1">
-                <MdStar className="text-yellow text-lg" />
-                <span>{project.stars ?? "-"}</span>
+            {project.repo && (
+              <div className="flex flex-row items-center gap-3 text-sm text-muted">
+                <div className="flex flex-row items-center gap-1">
+                  <MdStar className="text-yellow text-lg" />
+                  <span>{project.stars ?? "-"}</span>
+                </div>
+                <span className="hidden md:block">·</span>
+                <span className="hidden md:block">{commitDate}</span>
               </div>
-              <span className="hidden md:block">·</span>
-              <span className="hidden md:block">{commitDate}</span>
-            </div>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-row items-center gap-3 text-sm">
-          <span className="text-orange shrink-0">{commitHash}</span>
-          <span className="text-muted truncate">{commitMessage}</span>
-        </div>
+        {project.repo ? (
+          <div className="flex flex-row items-center gap-3 text-sm">
+            <span className="text-orange shrink-0">{commitHash}</span>
+            <span className="text-muted truncate">{commitMessage}</span>
+          </div>
+        ) : (
+          <div className="text-sm text-orange">{new URL(project.url).host}</div>
+        )}
         <div className="h-px bg-gradient-to-r from-transparent via-muted/40 to-transparent" />
       </div>
     </a>

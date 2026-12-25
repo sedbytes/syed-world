@@ -1,5 +1,5 @@
 name: Game Of Life 3D
 tagline: Yet another Conway's Game of Life implementation but in a 3D space
 repo: sedbytes/game-of-life-3d
-category: Latest
+category: Apps & Bots
 tech: [rust]

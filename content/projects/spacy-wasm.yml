@@ -1,5 +1,5 @@
 name: Spacy Wasm
 tagline: spaCy on the web
 repo: sedbytes/spacy-wasm
-category: Experiments
+category: Popular
 tech: [python, wasm]

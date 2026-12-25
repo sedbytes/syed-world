@@ -1,5 +1,5 @@
 name: Sass Rocket Fairing
 tagline: A rocket fairing to compile sass files automagically on change
 repo: sedbytes/sass-rocket-fairing
-category: Maintained
+category: Tools & Libraries
 tech: [rust]

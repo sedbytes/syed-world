@@ -1,5 +1,5 @@
 name: Android CLI
 tagline: Create, build, and release Android apps faster without Android Studio.
 repo: sedbytes/android-cli
-category: Latest
+category: Popular
 tech: [rust, android]

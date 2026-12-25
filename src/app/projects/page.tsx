@@ -8,7 +8,7 @@ export const metadata = {
 }
 
 export default function Projects() {
-  const categoryOrder = ["Latest", "Maintained", "Co-Authored", "Experiments", "Hacked upon", "Archived"];
+  const categoryOrder = ["Latest", "Products", "Popular", "Tools & Libraries", "Apps & Bots", "Co-Authored", "Hacked upon"];
   const projectsByCategory: Map<string, Project[]> = new Map(
     Array.from(groupBy(allProjects, p => p.category))
       .sort(([a], [b]) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b))

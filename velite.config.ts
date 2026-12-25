@@ -76,12 +76,19 @@ const projects = defineCollection({
     .object({
       name: s.string(),
       tagline: s.string(),
-      repo: s.string(),
+      // GitHub repo ("owner/name"). Leave it out for a project whose code isn't public, and set website instead.
+      repo: s.string().optional(),
+      website: s.string().url().optional(),
       category: s.string(),
       tech: s.array(s.string())
     })
-    .transform(async data => {
-      const [commits, stars] = await Promise.all([getCommits(data.repo), getStars(data.repo)]);
+    .transform(async (data, { addIssue }) => {
+      const repo = data.repo;
+      if (!repo && !data.website) {
+        addIssue({ code: 'custom', message: 'A project needs a repo or a website' });
+        return null as never;
+      }
+      const [commits, stars] = repo ? await Promise.all([getCommits(repo), getStars(repo)]) : [null, null];
 
       // Fallback (epoch) sorts the project last on /projects rather than failing the build.
       const fallbackDate = new Date(0).toISOString();
@@ -89,7 +96,7 @@ const projects = defineCollection({
 
       return {
         ...data,
-        url: `https://github.com/${data.repo}`,
+        url: repo ? `https://github.com/${repo}` : data.website!,
         initialCommit: commits ? commits[commits.length - 1].commit.committer.date : fallbackDate,
         latestCommitDate: latest ? latest.commit.committer.date : fallbackDate,
         latestCommit: latest ? {
